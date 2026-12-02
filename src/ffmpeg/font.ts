@@ -120,7 +120,10 @@ function isInvisible(cp: number): boolean {
 
 type Coverage = (codePoint: number) => boolean;
 
-const coverageCache = new Map<string, { size: number; mtimeMs: number; value: Coverage | null }>();
+const coverageCache = new Map<
+  string,
+  { size: number; mtimeMs: number; value: Coverage | null }
+>();
 
 function coverageOf(path: string): Coverage | null {
   let size: number;
@@ -180,7 +183,10 @@ export function readCoverage(path: string): Coverage | null {
  *  for the code point. */
 export type GlyphWidths = (codePoint: number) => number | undefined;
 
-const glyphWidthsCache = new Map<string, { size: number; mtimeMs: number; value: GlyphWidths | null }>();
+const glyphWidthsCache = new Map<
+  string,
+  { size: number; mtimeMs: number; value: GlyphWidths | null }
+>();
 
 /**
  * The advance widths of a TrueType/OpenType font, or of the first font in a
