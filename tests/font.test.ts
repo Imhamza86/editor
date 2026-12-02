@@ -120,12 +120,12 @@ function hmtxTable(advances: number[]): Buffer {
 }
 
 /** A–C map to glyphs 1–3; advances 400/600/800 at 1000 units per em. */
-function metricsTables(): [string, Buffer][] {
+function metricsTables(advances = [400, 600, 800]): [string, Buffer][] {
   return [
     ['cmap', cmapTable(format12([[0x41, 0x43]]))],
     ['head', headTable(1000)],
-    ['hhea', hheaTable(3)],
-    ['hmtx', hmtxTable([400, 600, 800])],
+    ['hhea', hheaTable(advances.length)],
+    ['hmtx', hmtxTable(advances)],
   ];
 }
 
@@ -240,6 +240,15 @@ describe('fontFileFor', () => {
     expect(fontFileFor('あ', { candidates: [later] })).toBe(later);
   });
 
+  it('refreshes coverage when a font changes at the same path', async () => {
+    const font = join(dir, 'updated-font.ttf');
+    await writeFile(font, sfnt(3, 10, format12([[0x3040, 0x309f]])));
+    expect(fontFileFor('あ', { candidates: [font] })).toBe(font);
+
+    await writeFile(font, sfnt(3, 10, format12([[0x4e00, 0x4e01], [0x3040, 0x3041]])));
+    expect(() => fontFileFor('あ', { candidates: [font] })).toThrow(MissingFontError);
+  });
+
   it('names the characters no font has', () => {
     expect(() => fontFileFor('Жизнь あ', { candidates: candidates() })).toThrow(MissingFontError);
     try {
@@ -263,6 +272,15 @@ describe('glyphWidthsOf', () => {
 
   it('reads the first font of a collection', () => {
     expect(glyphWidthsOf(paths.metricsTtc as string)?.(0x41)).toBeCloseTo(0.6, 6);
+  });
+
+  it('refreshes glyph widths when a font changes at the same path', async () => {
+    const font = join(dir, 'updated-metrics.ttf');
+    await writeFile(font, sfntTables(metricsTables()));
+    expect(glyphWidthsOf(font)?.(0x41)).toBeCloseTo(0.6, 6);
+
+    await writeFile(font, sfntTables(metricsTables([400, 300, 800, 900])));
+    expect(glyphWidthsOf(font)?.(0x41)).toBeCloseTo(0.3, 6);
   });
 
   it('returns null without metrics tables, and for a missing file', () => {
