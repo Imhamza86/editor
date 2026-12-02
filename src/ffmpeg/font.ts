@@ -120,31 +120,28 @@ function isInvisible(cp: number): boolean {
 
 type Coverage = (codePoint: number) => boolean;
 
-const coverageCache = new Map<string, Coverage | null>();
+const coverageCache = new Map<string, { size: number; mtimeMs: number; value: Coverage | null }>();
 
-/**
- * The font's character map as a lookup, or null when it can't be read. Kept
- * per file size and mtime, and a missing file is looked for again next time,
- * so a font installed while `clip ui` or `clip mcp` runs is picked up.
- */
 function coverageOf(path: string): Coverage | null {
-  let key: string;
+  let size: number;
+  let mtimeMs: number;
   try {
-    const { size, mtimeMs } = statSync(path);
-    key = `${path}:${size}:${mtimeMs}`;
+    ({ size, mtimeMs } = statSync(path));
   } catch {
+    coverageCache.delete(path);
     return null;
   }
-  let covers = coverageCache.get(key);
-  if (covers === undefined) {
-    try {
-      covers = readCoverage(path);
-    } catch {
-      covers = null;
-    }
-    coverageCache.set(key, covers);
+  const cached = coverageCache.get(path);
+  if (cached?.size === size && cached.mtimeMs === mtimeMs) return cached.value;
+
+  let value: Coverage | null;
+  try {
+    value = readCoverage(path);
+  } catch {
+    value = null;
   }
-  return covers;
+  coverageCache.set(path, { size, mtimeMs, value });
+  return value;
 }
 
 /**
@@ -183,7 +180,7 @@ export function readCoverage(path: string): Coverage | null {
  *  for the code point. */
 export type GlyphWidths = (codePoint: number) => number | undefined;
 
-const glyphWidthsCache = new Map<string, GlyphWidths | null>();
+const glyphWidthsCache = new Map<string, { size: number; mtimeMs: number; value: GlyphWidths | null }>();
 
 /**
  * The advance widths of a TrueType/OpenType font, or of the first font in a
@@ -193,23 +190,25 @@ const glyphWidthsCache = new Map<string, GlyphWidths | null>();
  * metric reuse its advance, as the format specifies.
  */
 export function glyphWidthsOf(path: string): GlyphWidths | null {
-  let key: string;
+  let size: number;
+  let mtimeMs: number;
   try {
-    const { size, mtimeMs } = statSync(path);
-    key = `${path}:${size}:${mtimeMs}`;
+    ({ size, mtimeMs } = statSync(path));
   } catch {
+    glyphWidthsCache.delete(path);
     return null;
   }
-  let widths = glyphWidthsCache.get(key);
-  if (widths === undefined) {
-    try {
-      widths = readGlyphWidths(path);
-    } catch {
-      widths = null;
-    }
-    glyphWidthsCache.set(key, widths);
+  const cached = glyphWidthsCache.get(path);
+  if (cached?.size === size && cached.mtimeMs === mtimeMs) return cached.value;
+
+  let value: GlyphWidths | null;
+  try {
+    value = readGlyphWidths(path);
+  } catch {
+    value = null;
   }
-  return widths;
+  glyphWidthsCache.set(path, { size, mtimeMs, value });
+  return value;
 }
 
 function readGlyphWidths(path: string): GlyphWidths | null {
