@@ -245,7 +245,10 @@ describe('fontFileFor', () => {
     await writeFile(font, sfnt(3, 10, format12([[0x3040, 0x309f]])));
     expect(fontFileFor('あ', { candidates: [font] })).toBe(font);
 
-    await writeFile(font, sfnt(3, 10, format12([[0x4e00, 0x4e01], [0x3040, 0x3041]])));
+    await writeFile(
+      font,
+      sfnt(3, 10, format12([[0x4e00, 0x4e01], [0x3040, 0x3041]])),
+    );
     expect(() => fontFileFor('あ', { candidates: [font] })).toThrow(MissingFontError);
   });
 
